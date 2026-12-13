@@ -8,22 +8,25 @@ id "$account" >/dev/null || fail "Existing rasberrypi account required."
 home_dir=$(getent passwd "$account" | cut -d: -f6)
 [[ -d "$home_dir" && "$home_dir" == /home/* && ! -L "$home_dir" ]] || fail "Check the account home directory."
 
-# Download and install the vulnerable sudo package
-wget https://github.com/sudo-project/sudo/releases/download/v1.9.17/sudo-ldap_1.9.17-1_deb12_amd64.deb
+# Install dependencies and other required tools
+apt-get update
+apt-get install -y open-vm-tools openssh-server nftables wget wget libldap-common
 
-# Install downloaded package
-apt-get install -y ./sudo-ldap_1.9.17-1_deb12_amd64.deb
+# Remove the conflicting standard sudo package first
+apt-get remove -y sudo
 
-# Lock the version to prevent updates
+# Download the vulnerable sudo-ldap package
+DEB_FILE="sudo-ldap_1.9.17-1_deb12_amd64.deb"
+wget -N "https://github.com/sudo-project/sudo/releases/download/v1.9.17/$DEB_FILE"
+
+# Force install to handle the libldap-2.4-2 dependency mismatch on Debian 13
+# Note: You may need to manually fetch libldap-2.4-2 if trixie repositories lack it
+apt-get install -y "./$DEB_FILE" || apt-get install -f -y
+
+# Lock the version to prevent the system from "fixing" it with a patched version
 apt-mark hold sudo-ldap
 
-# Install other required packages
-apt-get update
-apt-get install -y open-vm-tools openssh-server nftables
-
-# Set hostname and enable SSH service as before
 hostnamectl set-hostname CNIT471-lab
 systemctl enable --now ssh
 /usr/sbin/sshd -t
-
-echo "Setup complete with vulnerable sudo package."
+echo "Setup complete. Verify with 'dpkg -l | grep sudo'."
