@@ -7,8 +7,8 @@ source /etc/os-release
 [[ -d /run/systemd/system ]] || fail "Boot the VM with systemd first."
 [[ $# == 0 || ( $# == 1 && $1 == --enable-ssh ) ]] || fail "Usage: bash build.sh [--enable-ssh]"
 base=$(cd -- "$(dirname -- "$0")" && pwd -P)
-user=lowprivuser
-home=/home/lowprivuser
+user=rasberrypi
+home=/home/rasberrypi
 [[ $(getent passwd "$user" | cut -d: -f6) == "$home" && -d $home && ! -L $home ]] || fail "Expected lowprivuser with home $home."
 uid=$(id -u "$user")
 gid=$(id -g "$user")
