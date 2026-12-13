@@ -25,14 +25,9 @@ export DEBIAN_FRONTEND=noninteractive
 ########################################
 # 0. Base system + minimum-spec tooling
 ########################################
-log "Updating base system and installing base tooling (open-vm-tools, NOT VMware Tools)"
+log "Updating base system and installing open-vm-tools (NOT VMware Tools)"
 apt-get update
-# 'sudo' is REQUIRED here: a Debian netinst with a root password set does NOT
-# install it, but RaspAP's installer calls sudo for nearly all of its file
-# operations -- without it the installer silently fails and /var/www/html is
-# never created. (Section 2 later replaces this packaged sudo with the
-# intentionally vulnerable 1.9.17 build.)
-apt-get install -y sudo open-vm-tools git curl wget build-essential \
+apt-get install -y open-vm-tools git curl wget build-essential \
                    libpam0g-dev ca-certificates nftables
 
 log "Setting themed hostname -> raspberrypi"
@@ -53,13 +48,6 @@ curl -sL https://install.raspap.com | bash -s -- -y -o 0 -a 0 || \
   echo "[!] Installer non-zero exit — if it did not complete, run it interactively, then continue."
 
 log "Pinning raspap-webgui to the vulnerable tag 3.3.2"
-# RaspAP's installer uses sudo internally; if it did not complete, /var/www/html
-# will be missing. Fail loudly here instead of dying with a cryptic 'cd' error.
-if [ ! -d /var/www/html ]; then
-  echo "[x] /var/www/html not found -- RaspAP install did not complete."
-  echo "    Confirm 'sudo' is installed (apt-get install -y sudo), then re-run: sudo ./build.sh"
-  exit 1
-fi
 cd /var/www/html
 git config --global --add safe.directory /var/www/html || true
 git fetch --tags

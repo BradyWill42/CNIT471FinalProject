@@ -56,14 +56,10 @@ sudo ./build.sh
 
 ## 5. Base tooling + hostname
 
-> A Debian netinst with a root password set (per §3) does **not** install `sudo`.
-> RaspAP's installer (§6) needs it, so install it here. Run these as root (or the
-> commands below fail on the missing `sudo` binary).
-
 ```
-apt update
-apt install -y sudo open-vm-tools git curl wget build-essential libpam0g-dev nftables
-hostnamectl set-hostname raspberrypi
+sudo apt update
+sudo apt install -y open-vm-tools git curl wget build-essential libpam0g-dev nftables
+sudo hostnamectl set-hostname raspberrypi
 ```
 
 `open-vm-tools` satisfies the guest-tools requirement; confirm VMware Tools is
