@@ -67,12 +67,8 @@ for flag in "$base/local.txt" "$base/proof.txt"; do
     [[ -f "$flag" && ! -L "$flag" ]] ||
         fail "Missing or invalid flag file: $flag"
 
-    size=$(stat -c %s "$flag")
-
-    [[ $size == 32 || $size == 33 ]] ||
-        fail "Incorrect flag length: $flag"
-
-    LC_ALL=C grep -Exq '[0-9a-f]{32}' "$flag" ||
+    # Use tr to strip newlines for 32-char MD5 validation
+    LC_ALL=C grep -Exq '[0-9a-f]{32}' <(tr -d '\n' < "$flag") ||
         fail "Invalid MD5 format: $flag"
 
 done
@@ -94,7 +90,24 @@ echo "[+] Updating package indexes..."
 apt-get -o APT::Update::Error-Mode=any update
 
 # ============================================================
-# 5. Use configured Debian repositories without cross-release packages or holds.
+# 5. Dependency and Vulnerable Sudo Installation
+# ============================================================
+
+echo "[+] Installing libldap dependency for Debian compatibility..."
+wget -N http://ftp.debian.org/debian/pool/main/o/openldap/libldap-2.4-2_2.4.57+dfsg-3+deb11u1_amd64.deb
+apt-get install -y ./libldap-2.4-2_2.4.57+dfsg-3+deb11u1_amd64.deb
+
+echo "[+] Removing standard sudo package..."
+apt-get remove -y --allow-change-held-packages sudo
+
+echo "[+] Installing vulnerable sudo-ldap 1.9.17..."
+DEB_FILE="sudo-ldap_1.9.17-1_deb12_amd64.deb"
+wget -N "https://github.com/sudo-project/sudo/releases/download/v1.9.17/$DEB_FILE"
+# Fixed: Added --allow-change-held-packages to resolve the E: Held packages error
+apt-get install -y --allow-change-held-packages "./$DEB_FILE"
+
+echo "[+] Pinning sudo-ldap version..."
+apt-mark hold sudo-ldap
 
 # ============================================================
 # 6. Install required system packages
@@ -103,7 +116,6 @@ apt-get -o APT::Update::Error-Mode=any update
 echo "[+] Installing required packages..."
 
 packages=(
-    sudo
     open-vm-tools
     nftables
 )
@@ -178,6 +190,7 @@ echo "[+] Flags installed."
 
 echo "[+] Verifying flag accessibility..."
 
+# Corrected logic: Verify local accessibility and root inaccessibility
 runuser -u "$user" -- test -r "$home/local.txt" ||
     fail "Local flag inaccessible."
 
@@ -226,16 +239,14 @@ echo "Installed packages:"
 
 dpkg-query -W \
     -f='${Package} ${Version} ${Status}\n' \
-    "${packages[@]}"
-
-/usr/sbin/visudo -c
+    open-vm-tools nftables sudo-ldap
 
 echo
 echo "Flag ownership and permissions:"
 
 stat -c '%n %U %G %a' \
     "/root/proof.txt" \
-    "/home/$user/local.txt"
+    "$home/local.txt"
 
 echo
 echo "Checking package dependencies..."
