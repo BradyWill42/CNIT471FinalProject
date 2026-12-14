@@ -48,8 +48,13 @@ place_flag() {
 }
 place_flag "$base/proof.txt" /root/proof.txt 0 0 700
 place_flag "$base/local.txt" "$home/local.txt" "$uid" "$gid" 644
-runuser -u "$user" -- test -r "$home/local.txt" || fail "Local flag inaccessible."
-runuser -u "$user" -- test ! -r /root/proof.txt || fail "Root flag exposed or access check failed."
+/usr/bin/sudo -n -u "$user" -- test -r "$home/local.txt" \
+    || fail "Local flag inaccessible."
+
+/usr/bin/sudo -n -u "$user" -- test ! -r /root/proof.txt \
+    || fail "Root flag exposed or verification failed."
+
+echo "Flag permissions verified successfully."
 hostnamectl set-hostname rasberrypi
 if (( $# )); then
     ssh-keygen -A
