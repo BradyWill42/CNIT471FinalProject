@@ -10,7 +10,7 @@ base=$(cd -- "$(dirname -- "$0")" && pwd -P)
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 user=rasberrypi
 home=/home/rasberrypi
-[[ $(getent passwd "$user" | cut -d: -f6) == "$home" && -d $home && ! -L $home ]] || fail "Expected lowprivuser with home $home."
+[[ $(getent passwd "$user" | cut -d: -f6) == "$home" && -d $home && ! -L $home ]] || fail "Expected rasberrypi with home $home."
 uid=$(id -u "$user")
 gid=$(id -g "$user")
 [[ $uid != 0 && $gid != 0 && $(stat -c %u "$home") == "$uid" ]] || fail "Check lab account ownership."
