@@ -1,9 +1,16 @@
-# CNIT471 verification walkthrough
+# VM verification walkthrough
 
-Use the VM console and keep the network isolated. Save evidence privately.
+Use the isolated VM console.
 
-1. Run `hostnamectl`, `nproc`, `free -h` and `lsblk`. Compare with the hypervisor settings. The guest may report less usable memory than the configured 2048 MB.
-2. Run `id rasberrypi` and review administrative group membership. From the root console, review `sudo -l -U rasberrypi` for unexpected grants.
-3. Check `systemctl is-active ssh` and `ss -lnt`. Verify the guest is accessible only on the intended network. Review `journalctl -u ssh` for failed logins and unexpected successes.
-4. Record `apt-cache policy sudo` and compare the installed package with the [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2025-32463). Distribution patches may be backported.
-5. Reboot and repeat the checks. Record discrepancies before export. No live VM results are assumed.
+1. Compare the guest resources with VMware settings. Confirm that open-vm-tools is installed.
+2. Check that the ordinary account can read its local flag and cannot read the root flag. The expected modes are 0644 and 0700 respectively.
+3. Review the virtual adapters and active firewall policy. Confirm that only required services are running.
+4. Reboot and repeat the checks before export.
+
+## MITRE ATT&CK alignment
+
+The scenario maps to [T1068, Exploitation for Privilege Escalation](https://attack.mitre.org/techniques/T1068/), under Privilege Escalation. It concerns a software flaw that could grant a local account higher privileges.
+
+## Lessons
+
+File ownership and directory access both affect readability. A successful package installation does not establish patch status. Check the distribution’s security advisory for the installed revision.

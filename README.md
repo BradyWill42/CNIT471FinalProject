@@ -1,7 +1,14 @@
-# CNIT471 Debian VM setup
+# CNIT 471 Debian VM
 
-Start with a fresh Debian 13 VM on an isolated virtual network. Assign 2 vCPUs, 2048 MB of RAM and a 20 GB disk. Take a snapshot before provisioning. The existing account must be spelled `rasberrypi` and have a home under /home.
+The lab examines Linux account permissions and the difference between package installation and security patch status.
 
-From a root console in the project folder, run `bash build.sh`. The script sets the hostname to CNIT471-lab, installs distribution packages and enables SSH. It leaves passwords, account privileges, logs and firewall rules intact. It does not remove software from earlier builds.
+## Build guide
 
-Verify with `hostnamectl`, `id rasberrypi`, `systemctl is-active ssh` and `dpkg-query -W open-vm-tools sudo`. Keep assessment materials and flags outside the public checkout.
+1. Create a Debian 13 amd64 guest with 2 vCPUs, 2048 MB RAM and a 20 GB disk. Choose a VMware display name beginning with `CNIT471`.
+2. Use an isolated virtual network. Install a minimal system with systemd and create the ordinary account `rasberrypi` with home directory `/home/rasberrypi`.
+3. Install Debian’s supported packages for open-vm-tools and nftables. Keep administrative software current. Leave SSH disabled unless the lab requires it.
+4. Take a clean snapshot and follow the [verification walkthrough](walkthrough.md).
+
+The existing `build.sh` changes privileged software and holds updates. Keep it confined to the course environment.
+
+[Risk summary](exploit-summary.md)
