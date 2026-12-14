@@ -72,12 +72,12 @@ for flag in "$base/local.txt" "$base/proof.txt"; do
     [[ $size == 32 || $size == 33 ]] ||
         fail "Incorrect flag length: $flag"
 
-    grep -Eq '^[0-9a-f]{32}$' <(tr -d '\n' < "$flag") ||
+    LC_ALL=C grep -Exq '[0-9a-f]{32}' "$flag" ||
         fail "Invalid MD5 format: $flag"
 
 done
 
-[[ $(<"$base/local.txt") != "$(<"$base/proof.txt") ]] ||
+[[ "$(<"$base/local.txt")" != "$(<"$base/proof.txt")" ]] ||
     fail "Flags must differ."
 
 runuser -u "$user" -- test ! -r "$base/proof.txt" ||
@@ -94,27 +94,7 @@ echo "[+] Updating package indexes..."
 apt-get -o APT::Update::Error-Mode=any update
 
 # ============================================================
-# 5. Additional dependencies
-# ============================================================
-
-echo "[+] Installing libldap dependency manually for Debian compatibility..."
-
-wget http://ftp.debian.org/debian/pool/main/o/openldap/libldap-2.4-2_2.4.57+dfsg-3+deb11u1_amd64.deb
-apt-get install -y ./libldap-2.4-2_2.4.57+dfsg-3+deb11u1_amd64.deb
-
-echo "[+] Removing standard sudo package to avoid conflicts..."
-
-apt-get remove -y --allow-change-held-packages sudo
-
-echo "[+] Downloading and installing vulnerable sudo package directly..."
-
-DEB_FILE="sudo-ldap_1.9.17-1_deb12_amd64.deb"
-wget -N "https://github.com/sudo-project/sudo/releases/download/v1.9.17/$DEB_FILE"
-apt-get install -y "./$DEB_FILE"
-
-echo "[+] Locking package version to prevent updates per walkthrough.md..."
-
-apt-mark hold sudo-ldap
+# 5. Use configured Debian repositories without cross-release packages or holds.
 
 # ============================================================
 # 6. Install required system packages
@@ -123,6 +103,7 @@ apt-mark hold sudo-ldap
 echo "[+] Installing required packages..."
 
 packages=(
+    sudo
     open-vm-tools
     nftables
 )
@@ -247,7 +228,7 @@ dpkg-query -W \
     -f='${Package} ${Version} ${Status}\n' \
     "${packages[@]}"
 
-dpkg-query -W sudo # Explicitly check sudo version for CVE compliance.
+/usr/sbin/visudo -c
 
 echo
 echo "Flag ownership and permissions:"
